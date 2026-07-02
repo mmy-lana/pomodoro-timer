@@ -26,7 +26,7 @@ const App: React.FC = () => {
             </div>
           </div>
           <a
-            href="https://github.com"
+            href="https://github.com/mmy-lana/pomodoro-timer"
             target="_blank"
             rel="noreferrer"
             className="p-2.5 rounded-2xl bg-white/75 hover:bg-white border border-rose-100 transition-all text-rose-900/60 hover:text-rose-950"
