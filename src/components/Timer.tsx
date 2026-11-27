@@ -47,11 +47,16 @@ export const Timer: React.FC = () => {
         {(['work', 'short', 'long'] as TimerMode[]).map((m) => (
           <button
             key={m}
+            type="button"
+            aria-pressed={mode === m}
+            aria-label={
+              m === 'work' ? 'Work session' : m === 'short' ? 'Short break' : 'Long break'
+            }
             onClick={() => {
               setIsRunning(false);
               setMode(m);
             }}
-            className={`flex-1 py-2.5 rounded-xl text-xs font-semibold tracking-wide capitalize transition-all duration-300 ${
+            className={`flex-1 py-2.5 rounded-xl text-xs font-semibold tracking-wide capitalize transition-colors duration-300 ${
               mode === m
                 ? 'bg-rose-500 text-white shadow-md shadow-rose-300/50'
                 : 'text-rose-600/70 hover:bg-rose-50/80 hover:text-rose-700'
@@ -100,32 +105,39 @@ export const Timer: React.FC = () => {
       {/* Control Buttons */}
       <div className="flex items-center gap-4">
         <button
+          type="button"
           onClick={resetTimer}
-          className="p-3.5 rounded-2xl bg-rose-50 hover:bg-rose-100 text-rose-600 border border-rose-100 transition-all active:scale-95"
+          className="p-3.5 rounded-2xl bg-rose-50 hover:bg-rose-100 text-rose-600 border border-rose-100 transition-[background-color,transform] active:scale-95"
+          aria-label="Reset timer"
           title="Reset Timer"
         >
-          <RotateCcw className="w-5 h-5" />
+          <RotateCcw className="w-5 h-5" aria-hidden="true" />
         </button>
 
         <button
+          type="button"
           onClick={() => setIsRunning(!isRunning)}
-          className="p-5 rounded-2xl bg-rose-500 hover:bg-rose-600 text-white shadow-lg shadow-rose-300/50 transition-all active:scale-95 flex items-center justify-center"
+          className="p-5 rounded-2xl bg-rose-500 hover:bg-rose-600 text-white shadow-lg shadow-rose-300/50 transition-[background-color,transform] active:scale-95 flex items-center justify-center"
+          aria-label={isRunning ? 'Pause timer' : 'Start timer'}
+          aria-pressed={isRunning}
           title={isRunning ? 'Pause' : 'Start'}
         >
-          {isRunning ? <Pause className="w-6 h-6 fill-white" /> : <Play className="w-6 h-6 fill-white ml-0.5" />}
+          {isRunning ? <Pause className="w-6 h-6 fill-white" aria-hidden="true" /> : <Play className="w-6 h-6 fill-white ml-0.5" aria-hidden="true" />}
         </button>
 
         <button
+          type="button"
           onClick={() => {
             setIsRunning(false);
             const modes: TimerMode[] = ['work', 'short', 'long'];
             const nextIndex = (modes.indexOf(mode) + 1) % modes.length;
             setMode(modes[nextIndex]);
           }}
-          className="p-3.5 rounded-2xl bg-rose-50 hover:bg-rose-100 text-rose-600 border border-rose-100 transition-all active:scale-95"
+          className="p-3.5 rounded-2xl bg-rose-50 hover:bg-rose-100 text-rose-600 border border-rose-100 transition-[background-color,transform] active:scale-95"
+          aria-label="Skip to the next phase"
           title="Skip Mode"
         >
-          <SkipForward className="w-5 h-5" />
+          <SkipForward className="w-5 h-5" aria-hidden="true" />
         </button>
       </div>
     </div>

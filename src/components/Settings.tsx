@@ -28,6 +28,7 @@ export const Settings: React.FC = () => {
             <label className="block text-[11px] font-medium text-rose-700/80 mb-1">Work</label>
             <input
               type="number"
+              aria-label="Work duration (minutes)"
               value={settings.workTime}
               onChange={(e) => handleTimeChange('workTime', parseInt(e.target.value) || 0)}
               className="w-full px-3 py-2 bg-rose-50/50 border border-rose-100 rounded-xl text-rose-950 font-semibold focus:outline-none focus:ring-2 focus:ring-rose-400 focus:border-transparent text-sm"
@@ -37,6 +38,7 @@ export const Settings: React.FC = () => {
             <label className="block text-[11px] font-medium text-rose-700/80 mb-1">Short</label>
             <input
               type="number"
+              aria-label="Short break duration (minutes)"
               value={settings.shortBreak}
               onChange={(e) => handleTimeChange('shortBreak', parseInt(e.target.value) || 0)}
               className="w-full px-3 py-2 bg-rose-50/50 border border-rose-100 rounded-xl text-rose-950 font-semibold focus:outline-none focus:ring-2 focus:ring-rose-400 focus:border-transparent text-sm"
@@ -46,6 +48,7 @@ export const Settings: React.FC = () => {
             <label className="block text-[11px] font-medium text-rose-700/80 mb-1">Long</label>
             <input
               type="number"
+              aria-label="Long break duration (minutes)"
               value={settings.longBreak}
               onChange={(e) => handleTimeChange('longBreak', parseInt(e.target.value) || 0)}
               className="w-full px-3 py-2 bg-rose-50/50 border border-rose-100 rounded-xl text-rose-950 font-semibold focus:outline-none focus:ring-2 focus:ring-rose-400 focus:border-transparent text-sm"
@@ -91,11 +94,12 @@ export const Settings: React.FC = () => {
           </div>
           <input
             type="range"
+            aria-label="Volume"
             min="0"
             max="100"
             value={settings.soundVolume}
             onChange={(e) => updateSettings({ soundVolume: parseInt(e.target.value) })}
-            className="w-full accent-rose-500 cursor-pointer h-1.5 bg-rose-100 rounded-lg"
+            className="w-full accent-rose-500 cursor-pointer rounded-lg"
           />
         </div>
       </div>
@@ -108,7 +112,7 @@ export const Settings: React.FC = () => {
             type="checkbox"
             checked={settings.autoStartBreaks}
             onChange={(e) => updateSettings({ autoStartBreaks: e.target.checked })}
-            className="w-4 h-4 rounded text-rose-500 accent-rose-500 border-rose-300 focus:ring-rose-400"
+            className="w-6 h-6 rounded text-rose-500 accent-rose-500 border-rose-300 focus:ring-rose-400"
           />
         </label>
         <label className="flex items-center justify-between cursor-pointer">
@@ -117,7 +121,7 @@ export const Settings: React.FC = () => {
             type="checkbox"
             checked={settings.autoStartWork}
             onChange={(e) => updateSettings({ autoStartWork: e.target.checked })}
-            className="w-4 h-4 rounded text-rose-500 accent-rose-500 border-rose-300 focus:ring-rose-400"
+            className="w-6 h-6 rounded text-rose-500 accent-rose-500 border-rose-300 focus:ring-rose-400"
           />
         </label>
       </div>

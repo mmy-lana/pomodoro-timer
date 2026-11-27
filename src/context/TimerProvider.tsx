@@ -21,10 +21,20 @@ const mockHistory: HistoryEntry[] = [
 export const TimerProvider: React.FC<{ children: React.ReactNode }> = ({ children }) => {
   const [settings, setSettings] = useState<TimerSettings>(defaultSettings);
   const [mode, setModeState] = useState<TimerMode>('work');
-  const [timeLeft, setTimeLeft] = useState<number>(defaultSettings.workTime * 60);
+  const [timeLeft, setTimeLeftState] = useState<number>(defaultSettings.workTime * 60);
   const [isRunning, setIsRunning] = useState<boolean>(false);
   const [history, setHistory] = useState<HistoryEntry[]>(mockHistory);
   const timerRef = useRef<number | null>(null);
+  // Absolute wall-clock deadline (ms since epoch) of the countdown target.
+  // Deriving the remaining seconds from Date.now() instead of accumulating
+  // interval ticks keeps the timer exact under background-tab throttling
+  // (sparse ticks) and long runs (interval jitter): no drift accumulates, and
+  // a hidden/frozen tab catches up on its first tick after resume.
+  const deadlineRef = useRef<number | null>(null);
+  const timeLeftRef = useRef(timeLeft);
+  useEffect(() => {
+    timeLeftRef.current = timeLeft;
+  });
 
   const getModeDuration = useCallback((targetMode: TimerMode, currentSettings: TimerSettings): number => {
     switch (targetMode) {
@@ -33,6 +43,25 @@ export const TimerProvider: React.FC<{ children: React.ReactNode }> = ({ childre
       case 'work':
       default:
         return currentSettings.workTime;
+    }
+  }, []);
+
+  // Wall-clock-anchored setter (same signature as the raw state setter): every
+  // target change re-anchors the deadline at call time, so a running countdown
+  // can never drift from the wall clock and auto-started phases keep ticking.
+  const setTimeLeft = useCallback<React.Dispatch<React.SetStateAction<number>>>((action) => {
+    const requestedAt = Date.now();
+    if (typeof action === 'function') {
+      setTimeLeftState((prev) => {
+        const next = action(prev);
+        deadlineRef.current = requestedAt + next * 1000;
+        return next;
+      });
+    } else {
+      // Anchor synchronously: a tick that fires before the next render must
+      // already see the new target and cannot clobber it with a stale value.
+      deadlineRef.current = requestedAt + action * 1000;
+      setTimeLeftState(action);
     }
   }, []);
 
@@ -119,20 +148,26 @@ export const TimerProvider: React.FC<{ children: React.ReactNode }> = ({ childre
     const shouldAutoStart = (nextMode === 'work' && settings.autoStartWork) || 
                             (nextMode !== 'work' && settings.autoStartBreaks);
     setIsRunning(shouldAutoStart);
-  }, [settings, getModeDuration, playSound, addHistoryEntry]);
+  }, [settings, getModeDuration, playSound, addHistoryEntry, setTimeLeft]);
 
   useEffect(() => {
     if (isRunning) {
+      deadlineRef.current = Date.now() + timeLeftRef.current * 1000;
       timerRef.current = window.setInterval(() => {
-        setTimeLeft((prev) => {
-          if (prev <= 1) {
-            return 0;
-          }
-          return prev - 1;
-        });
+        const deadline = deadlineRef.current;
+        if (deadline === null) return;
+        // Deadline-derived remaining time: late or suppressed ticks can never
+        // lose (or double-count) a second.
+        setTimeLeftState(Math.max(0, Math.ceil((deadline - Date.now()) / 1000)));
       }, 1000);
     } else {
       if (timerRef.current) clearInterval(timerRef.current);
+      if (deadlineRef.current !== null) {
+        // Snap the paused display to the wall clock so no partial second is
+        // lost across pause/resume.
+        setTimeLeftState(Math.max(0, Math.ceil((deadlineRef.current - Date.now()) / 1000)));
+        deadlineRef.current = null;
+      }
     }
 
     return () => {
@@ -142,8 +177,9 @@ export const TimerProvider: React.FC<{ children: React.ReactNode }> = ({ childre
 
   useEffect(() => {
     if (timeLeft === 0 && isRunning) {
-      if (timerRef.current) clearInterval(timerRef.current);
-      
+      // Keep the interval alive across the transition: when the next phase
+      // auto-starts, isRunning never flips and the tick must continue (the
+      // anchored setTimeLeft re-targets the deadline to the new phase).
       const renderTimeout = setTimeout(() => {
         handleModeTransition(mode);
       }, 0);

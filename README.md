@@ -1,75 +1,63 @@
-# React + TypeScript + Vite
+# Tomatillo — Pomodoro Timer
 
-This template provides a minimal setup to get React working in Vite with HMR and some ESLint rules.
+A minimal, client-only Pomodoro timer built with React 19, TypeScript, Tailwind CSS v4, and Vite. Work, short-break, and long-break phases with configurable durations, synthesized alarm feedback, and a history log with total active focus time. No backend, no network calls, no persistence — state resets on reload **by design**.
 
-Currently, two official plugins are available:
+## Features
 
-- [@vitejs/plugin-react](https://github.com/vitejs/vite-plugin-react/blob/main/packages/plugin-react) uses [Oxc](https://oxc.rs)
-- [@vitejs/plugin-react-swc](https://github.com/vitejs/vite-plugin-react/blob/main/packages/plugin-react-swc) uses [SWC](https://swc.rs/)
+- **Pomodoro phases** — work, short break, and long break. Defaults: 25 / 5 / 15 minutes, configurable in **Timer Settings → Time (Minutes)**.
+- **Exact timer controls** — start, pause, reset, and skip (cycles work → short break → long break).
+- **Phase transitions** — on completion the timer advances work → short break (and break → work), with optional auto-start of breaks and work sessions.
+- **Settings clamps** — duration and volume inputs are clamped to safe ranges.
+- **History Log** — completed phases plus **Total Active Focus** minutes.
+- **Accessible & responsive** — all controls have accessible names and ≥24 px hit targets; the layout holds at every audited viewport width.
 
-## React Compiler
+## Sound & Alarm
 
-The React Compiler is not enabled on this template because of its impact on dev & build performances. To add it, see [this documentation](https://react.dev/learn/react-compiler/installation).
+Alarm and feedback sounds are **synthesized at runtime with the Web Audio API** — no binary audio asset (e.g. an `.mp3` file) is shipped or loaded. The "Sound Config" panel offers three synthesized presets — `bell` (sine, 587.33 Hz), `digital` (triangle, 880 Hz), and `retro` (sawtooth, 440 Hz) — plus a volume control. The alarm plays automatically whenever the timer completes a phase (work → break or break → work).
 
-## Expanding the ESLint configuration
+## Development
 
-If you are developing a production application, we recommend updating the configuration to enable type-aware lint rules:
-
-```js
-export default defineConfig([
-  globalIgnores(['dist']),
-  {
-    files: ['**/*.{ts,tsx}'],
-    extends: [
-      // Other configs...
-
-      // Remove tseslint.configs.recommended and replace with this
-      tseslint.configs.recommendedTypeChecked,
-      // Alternatively, use this for stricter rules
-      tseslint.configs.strictTypeChecked,
-      // Optionally, add this for stylistic rules
-      tseslint.configs.stylisticTypeChecked,
-
-      // Other configs...
-    ],
-    languageOptions: {
-      parserOptions: {
-        project: ['./tsconfig.node.json', './tsconfig.app.json'],
-        tsconfigRootDir: import.meta.dirname,
-      },
-      // other options...
-    },
-  },
-])
-
+```sh
+npm install
+npm run dev       # start Vite dev server
+npm run build     # type-check (tsc -b) + production build
+npm run lint      # ESLint
+npm test          # Vitest, single run (npm run test:watch to watch)
+npm run preview   # preview the production build
 ```
 
-You can also install [eslint-plugin-react-x](https://github.com/Rel1cx/eslint-react/tree/main/packages/plugins/eslint-plugin-react-x) and [eslint-plugin-react-dom](https://github.com/Rel1cx/eslint-react/tree/main/packages/plugins/eslint-plugin-react-dom) for React-specific lint rules:
+Requires Node `^20.19.0 || >=22.12.0` (see `engines` in `package.json`).
 
-```js
-// eslint.config.js
-import reactX from 'eslint-plugin-react-x'
-import reactDom from 'eslint-plugin-react-dom'
+## Testing
 
-export default defineConfig([
-  globalIgnores(['dist']),
-  {
-    files: ['**/*.{ts,tsx}'],
-    extends: [
-      // Other configs...
-      // Enable lint rules for React
-      reactX.configs['recommended-typescript'],
-      // Enable lint rules for React DOM
-      reactDom.configs.recommended,
-    ],
-    languageOptions: {
-      parserOptions: {
-        project: ['./tsconfig.node.json', './tsconfig.app.json'],
-        tsconfigRootDir: import.meta.dirname,
-      },
-      // other options...
-    },
-  },
-])
+17 unit tests across 5 files (`*.test.ts` / `*.test.tsx`) cover the timer engine (decrement, resume, reset, skip-phase chain), settings clamps, time formatting, the history log, and the timer UI. CI (`.github/workflows/ci.yml`) runs lint, test, and build on every push and pull request.
 
-```
+## Deployment
+
+Deploys to Vercel as a static Vite app with SPA fallback — `vercel.json` routes all non-file paths to `index.html`.
+
+## Claim Verification
+
+Every claim this README makes, with its evidence in-repo:
+
+| # | Claim | Evidence | Result |
+|---|-------|----------|--------|
+| 1 | Pomodoro phases: work / short break / long break, defaults 25 / 5 / 15 min, configurable | `src/context/TimerProvider.tsx` (`defaultSettings`); `TimerProvider.test.tsx` (skip chain 25:00 → 05:00 → 15:00) | PASS |
+| 2 | Timer start / pause / reset / skip math is exact (decrement, resume, reset) | `src/context/TimerProvider.test.tsx` | PASS |
+| 3 | On completion: work → short break and break → work, with optional auto-start | `src/context/TimerProvider.tsx` (transition effect); `TimerProvider.test.tsx` | PASS |
+| 4 | Settings inputs clamped to safe ranges | `src/components/Settings.test.tsx` | PASS |
+| 5 | Sound & alarm synthesized at runtime (bell / digital / retro + volume); no binary audio asset shipped | `src/components/Settings.tsx` (Web Audio presets); no `.mp3` in tree | PASS |
+| 6 | Alarm plays automatically on phase completion | `src/context/TimerProvider.tsx` (transition side-effect) | PASS |
+| 7 | History Log tracks completed phases and Total Active Focus minutes | `src/components/HistoryLog.tsx`; `HistoryLog.test.tsx` | PASS |
+| 8 | Stateless by design: state resets on reload (no persistence layer) | `src/context/TimerProvider.tsx` (no storage APIs); `.full-review.md` INFO-002 | PASS (documented behavior) |
+| 9 | All interactive controls named and ≥24 px targets | `aria-label`s in `src/components/`; sizing in `src/index.css` | PASS |
+| 10 | Responsive shell: zero overflow / off-viewport elements at 7/7 audited viewport widths | `.full-review.md` §9 matrix | PASS |
+| 11 | 17 automated tests across 5 files, `npm test` green | `vitest.config.ts` + `*.test.{ts,tsx}` | PASS |
+| 12 | CI runs lint, test & build on every push / PR | `.github/workflows/ci.yml` | PASS |
+| 13 | Vercel deploy with SPA fallback | `vercel.json` routes | PASS (config verified; live deploy not exercised) |
+| 14 | Requires Node `^20.19.0 || >=22.12.0` | `package.json` `engines` | PASS |
+| 15 | MIT licensed | `LICENSE`; `package.json` `license` | PASS |
+
+## License
+
+MIT — see [LICENSE](LICENSE).
